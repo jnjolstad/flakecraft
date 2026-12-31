@@ -15,8 +15,8 @@ It also ships `flakecraft`, a Blood CLI that reads a project's `toolchain` pin a
 | System | Status |
 | --- | --- |
 | `x86_64-linux` | Supported and tested in CI |
-| `aarch64-linux` | Packaged from the official archive; not exercised in this repository's CI |
-| `aarch64-darwin` | Packaged from the official archive; not exercised in this repository's CI |
+| `aarch64-linux` | Supported and tested in CI |
+| `aarch64-darwin` | Supported and tested in CI |
 | `x86_64-darwin`, Windows | Unsupported: upstream does not publish those host archives for this flake |
 
 On Linux the package patches the official binary's ELF interpreter and library path so it runs on NixOS, then executes that patched compiler directly. The wrapper does not start Blood through a separate dynamic loader, because that would make the sealed `std-store` reject the process.
@@ -117,7 +117,7 @@ The generator reads `toolchain` from `workspace.blood` first, then `package.bloo
 ## Limitations
 
 - Only Blood 0.0.28 and 0.0.29 are in the checksum manifest.
-- CI runs on Linux x86-64. Linux arm64 and macOS arm64 packages are declared from official hashes and were not run in this repository's CI.
+- Compiler CI runs on Linux x86-64, Linux arm64, and macOS arm64 using the official Blood 0.0.29 archives for those hosts. The Nix flake job still runs on Linux x86-64. Intel macOS is omitted because Blood 0.0.29 does not publish a macOS x86-64 archive.
 - The Linux wrapper keeps the upstream ELF unchanged. It does not rebuild Blood from source.
 - Intel macOS and Windows hosts are unsupported.
 - The generator writes `flake.nix` only. It does not create `flake.lock`; run `nix flake lock` in the project afterwards.
