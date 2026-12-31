@@ -1,0 +1,7 @@
+/target
+/.blood
+/result
+/result-*
+/flakecraft
+*.wasm
+.direnv

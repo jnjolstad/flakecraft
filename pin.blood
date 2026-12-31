@@ -1,0 +1,100 @@
+namespace flakecraft
+
+pub const DEFAULT_VERSION: str = "0.0.29"
+pub const DEFAULT_FLAKE_URL: str = "github:jnjolstad/flakecraft"
+
+pub struct Fail {
+    pub message: str
+}
+
+pub fn supported_versions() -> Vec<str> {
+    ["0.0.28", "0.0.29"]
+}
+
+pub fn is_supported(version: str) -> bool {
+    for item in supported_versions() {
+        if item == version {
+            return true
+        }
+    }
+    false
+}
+
+pub fn is_version(text: str) -> bool {
+    let parts = text.split(".")
+    if parts.len() != 3 {
+        return false
+    }
+    for part in parts {
+        if part.is_empty() {
+            return false
+        }
+        for ch in part.chars() {
+            let n: u32 = ch
+            if n < 48 || n > 57 {
+                return false
+            }
+        }
+    }
+    true
+}
+
+priv fn strip_comment(line: str) -> str {
+    if !line.contains("//") {
+        return line.clone()
+    }
+    let cut = line.find("//") ?? line.len()
+    line[0..cut].clone()
+}
+
+priv fn extract_quoted(text: str) -> str fails { Fail } {
+    let trimmed = text.trim()
+    if !trimmed.starts_with("\"") {
+        fail Fail { message: "toolchain value must be a quoted X.Y.Z string" }
+    }
+    let rest = trimmed[1..]
+    let end = rest.find("\"") catch {
+        NotFound => fail Fail { message: "toolchain value is missing a closing quote" },
+    }
+    rest[0..end].clone()
+}
+
+/// Read `toolchain: "X.Y.Z"` from a Blood manifest. Returns `.None` when the field is absent.
+pub fn parse_toolchain(text: str) -> Option<str> fails { Fail } {
+    for raw in text.lines() {
+        let line = strip_comment(raw).trim()
+        if line.is_empty() || !line.contains("toolchain") {
+            continue
+        }
+        let at = line.find("toolchain") catch {
+            NotFound => continue,
+        }
+        let after = line[at + 9..].trim()
+        if !after.starts_with(":") {
+            continue
+        }
+        let value = extract_quoted(after[1..])?
+        if !is_version(value) {
+            fail Fail { message: "toolchain pin must look like X.Y.Z" }
+        }
+        return .Some(value)
+    }
+    .None
+}
+
+pub fn resolve_version(override_version: Option<str>, pin: Option<str>) -> str fails { Fail } {
+    let chosen = if override_version is .Some(v) {
+        v.clone()
+    } else if pin is .Some(p) {
+        p.clone()
+    } else {
+        DEFAULT_VERSION.clone()
+    }
+    if !is_version(chosen) {
+        fail Fail { message: "compiler version must look like X.Y.Z" }
+    }
+    if !is_supported(chosen) {
+        fail Fail { message: "unsupported compiler version $chosen" }
+    }
+    chosen
+}

@@ -1,0 +1,52 @@
+namespace flakecraft
+
+test "parses a quoted toolchain pin" {
+    let pin = parse_toolchain("Package {\n    toolchain: \"0.0.29\"\n}\n")?
+    assert pin == .Some("0.0.29")
+}
+
+test "ignores commented toolchain lines" {
+    let pin = parse_toolchain("// toolchain: \"0.0.28\"\nPackage { name: \"app\" }\n")?
+    assert pin == .None
+}
+
+test "missing pin returns none" {
+    let pin = parse_toolchain("Package { name: \"app\" }\n")?
+    assert pin == .None
+}
+
+test "rejects a malformed pin" {
+    let parsed = try {
+        parse_toolchain("toolchain: \"latest\"\n")?
+        true
+    } catch {
+        Fail { .. } => false,
+    }
+    assert !parsed
+}
+
+test "default version is used when nothing is pinned" {
+    let version = resolve_version(.None, .None)?
+    assert version == "0.0.29"
+}
+
+test "override wins over the project pin" {
+    let version = resolve_version(.Some("0.0.28"), .Some("0.0.29"))?
+    assert version == "0.0.28"
+}
+
+test "unsupported versions fail" {
+    let parsed = try {
+        resolve_version(.Some("0.0.1"), .None)?
+        true
+    } catch {
+        Fail { .. } => false,
+    }
+    assert !parsed
+}
+
+test "supported list includes the default" {
+    assert is_supported(DEFAULT_VERSION)
+    assert is_version("0.0.29")
+    assert !is_version("0.0")
+}
